@@ -1,0 +1,995 @@
+```html
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Aiko Cyber Catch | Mini Game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #040812;
+      --bg-mid: #071326;
+      --cyan: #00f2ff;
+      --violet: #8b5cf6;
+      --gold: #facc15;
+      --rose: #f43f5e;
+      --emerald: #10b981;
+      --panel: rgba(10, 22, 42, 0.86);
+      --border: rgba(0, 242, 255, 0.28);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 0%, #0d2244 0%, var(--bg-dark) 70%);
+      color: #f8fafc;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      touch-action: none;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Fullscreen Responsive Canvas */
+    #gameCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Top HUD Bar */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-pill {
+      background: rgba(6, 18, 36, 0.78);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      border-radius: 12px;
+      padding: 7px 12px;
+      display: flex;
+      flex-direction: column;
+      min-width: 78px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .hud-label {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 9px;
+      letter-spacing: 1px;
+      color: #7dd3fc;
+      text-transform: uppercase;
+    }
+
+    .hud-value {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 17px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.15;
+    }
+
+    #livesBox {
+      display: flex;
+      gap: 4px;
+      font-size: 15px;
+      margin-top: 2px;
+    }
+
+    .btn-icon {
+      pointer-events: auto;
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(6, 18, 36, 0.82);
+      color: #e2e8f0;
+      font-size: 18px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: transform 0.15s ease, border-color 0.2s ease;
+    }
+
+    .btn-icon:active {
+      transform: scale(0.92);
+    }
+
+    /* Overlay Panels (Start & Game Over) */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(4, 8, 18, 0.72);
+      backdrop-filter: blur(8px);
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 390px;
+      background: var(--panel);
+      border: 1px solid rgba(0, 242, 255, 0.32);
+      border-radius: 22px;
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), 0 0 32px rgba(0, 242, 255, 0.12);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--cyan), var(--violet), var(--cyan));
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 10px;
+      letter-spacing: 1.4px;
+      color: var(--cyan);
+      background: rgba(0, 242, 255, 0.1);
+      border: 1px solid rgba(0, 242, 255, 0.35);
+      border-radius: 999px;
+      padding: 5px 12px;
+      margin-bottom: 14px;
+    }
+
+    .badge-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan);
+    }
+
+    h1 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, #ffffff 30%, #7dd3fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      font-size: 13.5px;
+      color: #cbd5e1;
+      line-height: 1.5;
+      margin-bottom: 18px;
+    }
+
+    .legend {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .legend-item {
+      background: rgba(15, 29, 54, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 12px;
+      padding: 10px 6px;
+      font-size: 11px;
+      color: #cbd5e1;
+    }
+
+    .legend-icon {
+      display: block;
+      font-size: 20px;
+      margin-bottom: 4px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .stat-box {
+      background: rgba(15, 29, 54, 0.8);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .stat-box .label {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-bottom: 4px;
+    }
+
+    .stat-box .value {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 22px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .stat-box.best .value {
+      color: var(--gold);
+    }
+
+    .btn-primary {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 15px 20px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      color: #04101f;
+      background: linear-gradient(135deg, #00f2ff 0%, #38bdf8 55%, #8b5cf6 100%);
+      box-shadow: 0 8px 28px rgba(0, 242, 255, 0.35);
+      cursor: pointer;
+      transition: transform 0.14s ease, filter 0.2s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.96);
+    }
+
+    .hint {
+      margin-top: 12px;
+      font-size: 11.5px;
+      color: #94a3b8;
+    }
+
+    /* Combo Floating Badge */
+    #comboBadge {
+      position: absolute;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.8);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--gold);
+      background: rgba(250, 204, 21, 0.14);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      border-radius: 999px;
+      padding: 5px 14px;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 12;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    #comboBadge.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- Canvas Utama Game -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD Skor, Nyawa & Tombol Suara -->
+    <div id="hud">
+      <div class="hud-group">
+        <div class="hud-pill">
+          <span class="hud-label">SKOR</span>
+          <span class="hud-value" id="scoreText">0</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">TERBAIK</span>
+          <span class="hud-value" id="bestText">0</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-pill" style="min-width: auto;">
+          <span class="hud-label">NYAWA</span>
+          <div id="livesBox"></div>
+        </div>
+        <button id="soundBtn" class="btn-icon" aria-label="Toggle Suara" title="Suara">🔊</button>
+      </div>
+    </div>
+
+    <div id="comboBadge">COMBO x2</div>
+
+    <!-- Layar Awal -->
+    <div id="startOverlay" class="overlay">
+      <div class="card">
+        <div class="badge"><span class="badge-dot"></span> AIKO BOT | ARCADE</div>
+        <h1>CYBER CATCH</h1>
+        <p class="subtitle">
+          Geser pesawat untuk menangkap orb energi sebanyak-banyaknya dan hindari bom laser merah!
+        </p>
+
+        <div class="legend">
+          <div class="legend-item">
+            <span class="legend-icon">💠</span>
+            +10 Poin
+          </div>
+          <div class="legend-item">
+            <span class="legend-icon">⭐</span>
+            +30 Poin
+          </div>
+          <div class="legend-item">
+            <span class="legend-icon">💣</span>
+            -1 Nyawa
+          </div>
+        </div>
+
+        <button id="startBtn" class="btn-primary">MULAI MAIN</button>
+        <p class="hint">Sentuh &amp; geser di HP, atau pakai mouse / panah keyboard.</p>
+      </div>
+    </div>
+
+    <!-- Layar Game Over -->
+    <div id="gameOverOverlay" class="overlay hidden">
+      <div class="card">
+        <div class="badge" style="color: #fb7185; border-color: rgba(244, 63, 94, 0.45); background: rgba(244, 63, 94, 0.12);">
+          <span class="badge-dot" style="background: #f43f5e; box-shadow: 0 0 8px #f43f5e;"></span>
+          GAME OVER
+        </div>
+        <h1 id="overTitle">MISI SELESAI</h1>
+        <p class="subtitle" id="overSubtitle">Refleksmu keren! Coba pecahkan rekor terbaikmu lagi.</p>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="label">Skor Akhir</div>
+            <div class="value" id="finalScore">0</div>
+          </div>
+          <div class="stat-box best">
+            <div class="label">Skor Terbaik</div>
+            <div class="value" id="finalBest">0</div>
+          </div>
+        </div>
+
+        <button id="restartBtn" class="btn-primary">MAIN LAGI</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // --- Referensi Elemen DOM ---
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const scoreText = document.getElementById('scoreText');
+      const bestText = document.getElementById('bestText');
+      const livesBox = document.getElementById('livesBox');
+      const comboBadge = document.getElementById('comboBadge');
+      const soundBtn = document.getElementById('soundBtn');
+      const startOverlay = document.getElementById('startOverlay');
+      const gameOverOverlay = document.getElementById('gameOverOverlay');
+      const startBtn = document.getElementById('startBtn');
+      const restartBtn = document.getElementById('restartBtn');
+      const finalScoreEl = document.getElementById('finalScore');
+      const finalBestEl = document.getElementById('finalBest');
+      const overTitle = document.getElementById('overTitle');
+      const overSubtitle = document.getElementById('overSubtitle');
+
+      // --- State Audio (Web Audio API tanpa file eksternal) ---
+      let audioCtx = null;
+      let soundEnabled = true;
+
+      function ensureAudio() {
+        if (!soundEnabled) return;
+        try {
+          if (!audioCtx) {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (AudioContext) audioCtx = new AudioContext();
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+        } catch (err) {
+          console.warn('Audio tidak tersedia:', err);
+        }
+      }
+
+      function playTone(freq, type = 'sine', duration = 0.12, gainVal = 0.12, slideTo = null) {
+        if (!soundEnabled || !audioCtx) return;
+        try {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          if (slideTo) {
+            osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + duration);
+          }
+          gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        } catch (_) {}
+      }
+
+      soundBtn.addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        soundBtn.textContent = soundEnabled ? '🔊' : '🔇';
+        if (soundEnabled) {
+          ensureAudio();
+          playTone(580, 'sine', 0.08, 0.08);
+        }
+      });
+
+      // --- Penyimpanan Skor Terbaik ---
+      const STORAGE_KEY = 'aiko_cyber_catch_best';
+      let bestScore = 0;
+      try {
+        bestScore = Number(localStorage.getItem(STORAGE_KEY)) || 0;
+      } catch (_) {}
+      bestText.textContent = bestScore;
+
+      // --- Dimensi & Resize Canvas Responsif ---
+      let width = window.innerWidth;
+      let height = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      // Background bintang neon
+      let stars = [];
+      function initStars() {
+        stars = Array.from({ length: 55 }, () => ({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: Math.random() * 1.8 + 0.5,
+          speed: Math.random() * 35 + 18,
+          alpha: Math.random() * 0.65 + 0.2
+        }));
+      }
+
+      function resizeCanvas() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        player.y = Math.max(height - 96, height * 0.78);
+        player.x = Math.min(Math.max(player.x, player.width / 2), width - player.width / 2);
+        initStars();
+      }
+
+      // --- State Game ---
+      let isPlaying = false;
+      let lastTime = 0;
+      let spawnTimer = 0;
+      let score = 0;
+      let lives = 3;
+      let combo = 0;
+      let shakeTime = 0;
+      let comboHideTimer = null;
+
+      const player = {
+        x: width / 2,
+        y: height - 96,
+        targetX: width / 2,
+        width: 78,
+        height: 26,
+        speed: 520,
+        shieldGlow: 0
+      };
+
+      const keys = { left: false, right: false };
+      let items = [];
+      let particles = [];
+      let floatingTexts = [];
+
+      function updateLivesUI() {
+        let html = '';
+        for (let i = 0; i < 3; i++) {
+          html += `<span style="opacity:${i < lives ? 1 : 0.22}">❤️</span>`;
+        }
+        livesBox.innerHTML = html;
+      }
+
+      function showCombo() {
+        if (combo < 2) {
+          comboBadge.classList.remove('show');
+          return;
+        }
+        comboBadge.textContent = `COMBO x${Math.min(combo, 5)}`;
+        comboBadge.classList.add('show');
+        clearTimeout(comboHideTimer);
+        comboHideTimer = setTimeout(() => comboBadge.classList.remove('show'), 1400);
+      }
+
+      function spawnParticles(x, y, color, count = 14) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = Math.random() * 180 + 50;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 0.45 + Math.random() * 0.25,
+            maxLife: 0.7,
+            r: Math.random() * 3.5 + 1.5,
+            color
+          });
+        }
+      }
+
+      function spawnFloatingText(x, y, text, color) {
+        floatingTexts.push({
+          x,
+          y,
+          text,
+          color,
+          life: 0.75
+        });
+      }
+
+      function spawnItem() {
+        const rand = Math.random();
+        let type = 'orb';
+        let radius = 17;
+        let color = '#00f2ff';
+        let points = 10;
+
+        const difficulty = Math.min(score / 400, 1);
+        const bombChance = 0.24 + difficulty * 0.22;
+
+        if (rand < bombChance) {
+          type = 'bomb';
+          radius = 19;
+          color = '#f43f5e';
+          points = 0;
+        } else if (rand > 0.87) {
+          type = 'star';
+          radius = 19;
+          color = '#facc15';
+          points = 30;
+        }
+
+        const baseSpeed = 190 + difficulty * 210 + Math.random() * 75;
+        items.push({
+          x: Math.random() * (width - 56) + 28,
+          y: -36,
+          r: radius,
+          type,
+          color,
+          points,
+          speed: baseSpeed,
+          rot: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() - 0.5) * 4
+        });
+      }
+
+      function startGame() {
+        ensureAudio();
+        playTone(440, 'triangle', 0.1, 0.12, 880);
+
+        score = 0;
+        lives = 3;
+        combo = 0;
+        items = [];
+        particles = [];
+        floatingTexts = [];
+        spawnTimer = 0.45;
+        shakeTime = 0;
+        player.x = width / 2;
+        player.targetX = width / 2;
+
+        scoreText.textContent = '0';
+        updateLivesUI();
+        comboBadge.classList.remove('show');
+
+        startOverlay.classList.add('hidden');
+        gameOverOverlay.classList.add('hidden');
+        isPlaying = true;
+      }
+
+      function endGame() {
+        isPlaying = false;
+        playTone(220, 'sawtooth', 0.35, 0.14, 65);
+
+        let isNewBest = false;
+        if (score > bestScore) {
+          bestScore = score;
+          isNewBest = true;
+          try {
+            localStorage.setItem(STORAGE_KEY, String(bestScore));
+          } catch (_) {}
+          bestText.textContent = bestScore;
+        }
+
+        finalScoreEl.textContent = score;
+        finalBestEl.textContent = bestScore;
+        overTitle.textContent = isNewBest ? 'REKOR BARU!' : 'MISI SELESAI';
+        overSubtitle.textContent = isNewBest
+          ? 'Mantap! Kamu baru saja memecahkan skor tertinggi.'
+          : 'Refleksmu keren! Coba pecahkan rekor terbaikmu lagi.';
+
+        gameOverOverlay.classList.remove('hidden');
+      }
+
+      // --- Kontrol Sentuh, Mouse & Keyboard ---
+      function setTargetX(clientX) {
+        if (!isPlaying) return;
+        player.targetX = Math.min(Math.max(clientX, player.width / 2), width - player.width / 2);
+      }
+
+      canvas.addEventListener('touchstart', (e) => {
+        ensureAudio();
+        if (e.touches[0]) setTargetX(e.touches[0].clientX);
+      }, { passive: true });
+
+      canvas.addEventListener('touchmove', (e) => {
+        if (e.touches[0]) setTargetX(e.touches[0].clientX);
+      }, { passive: true });
+
+      let isMouseDown = false;
+      canvas.addEventListener('mousedown', (e) => {
+        ensureAudio();
+        isMouseDown = true;
+        setTargetX(e.clientX);
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (isMouseDown || isPlaying) setTargetX(e.clientX);
+      });
+      window.addEventListener('mouseup', () => {
+        isMouseDown = false;
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') keys.left = true;
+        if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') keys.right = true;
+      });
+      window.addEventListener('keyup', (e) => {
+        if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') keys.left = false;
+        if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') keys.right = false;
+      });
+
+      startBtn.addEventListener('click', startGame);
+      restartBtn.addEventListener('click', startGame);
+      window.addEventListener('resize', resizeCanvas);
+
+      // --- Update Loop ---
+      function update(dt) {
+        // Gerak bintang latar belakang
+        for (const s of stars) {
+          s.y += s.speed * dt;
+          if (s.y > height + 4) {
+            s.y = -4;
+            s.x = Math.random() * width;
+          }
+        }
+
+        // Update partikel
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        // Update teks melayang
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i];
+          ft.y -= 55 * dt;
+          ft.life -= dt;
+          if (ft.life <= 0) floatingTexts.splice(i, 1);
+        }
+
+        if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+        if (player.shieldGlow > 0) player.shieldGlow = Math.max(0, player.shieldGlow - dt * 3);
+
+        if (!isPlaying) return;
+
+        // Gerak player via keyboard atau lerp halus ke pointer/touch
+        if (keys.left) player.targetX -= player.speed * dt;
+        if (keys.right) player.targetX += player.speed * dt;
+        player.targetX = Math.min(Math.max(player.targetX, player.width / 2), width - player.width / 2);
+        player.x += (player.targetX - player.x) * Math.min(1, dt * 16);
+
+        // Spawn objek baru
+        const difficulty = Math.min(score / 400, 1);
+        spawnTimer -= dt;
+        if (spawnTimer <= 0) {
+          spawnItem();
+          spawnTimer = Math.max(0.32, 0.88 - difficulty * 0.48);
+        }
+
+        // Update & cek tabrakan objek jatuh
+        for (let i = items.length - 1; i >= 0; i--) {
+          const it = items[i];
+          it.y += it.speed * dt;
+          it.rot += it.rotSpeed * dt;
+
+          const hitX = Math.abs(it.x - player.x) < player.width / 2 + it.r * 0.8;
+          const hitY = Math.abs(it.y - player.y) < player.height / 2 + it.r * 0.85;
+
+          if (hitX && hitY) {
+            if (it.type === 'bomb') {
+              lives -= 1;
+              combo = 0;
+              shakeTime = 0.28;
+              updateLivesUI();
+              showCombo();
+              spawnParticles(it.x, it.y, '#f43f5e', 20);
+              spawnFloatingText(it.x, it.y - 12, '-1 NYAWA', '#fb7185');
+              playTone(150, 'sawtooth', 0.22, 0.14, 55);
+              items.splice(i, 1);
+
+              if (lives <= 0) {
+                endGame();
+                return;
+              }
+            } else {
+              combo += 1;
+              const mult = Math.min(combo, 5);
+              const gained = it.points * (it.type === 'star' ? 1 : Math.max(1, Math.floor((mult + 1) / 2)));
+              score += gained;
+              scoreText.textContent = score;
+              player.shieldGlow = 1;
+              showCombo();
+              spawnParticles(it.x, it.y, it.color, it.type === 'star' ? 18 : 12);
+              spawnFloatingText(it.x, it.y - 12, `+${gained}`, it.color);
+              playTone(it.type === 'star' ? 760 : 520 + mult * 35, 'triangle', 0.11, 0.1, it.type === 'star' ? 1040 : 680);
+              items.splice(i, 1);
+            }
+            continue;
+          }
+
+          if (it.y > height + 40) {
+            if (it.type !== 'bomb') {
+              combo = 0;
+              showCombo();
+            }
+            items.splice(i, 1);
+          }
+        }
+      }
+
+      // --- Render Loop ---
+      function drawGrid() {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(0, 242, 255, 0.04)';
+        ctx.lineWidth = 1;
+        const step = 48;
+        for (let x = 0; x < width; x += step) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, height);
+          ctx.stroke();
+        }
+        for (let y = 0; y < height; y += step) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(width, y);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawPlayer() {
+        ctx.save();
+        ctx.translate(player.x, player.y);
+
+        // Engine / Shield glow
+        const glowRadius = 38 + player.shieldGlow * 14;
+        const grad = ctx.createRadialGradient(0, 4, 4, 0, 4, glowRadius);
+        grad.addColorStop(0, player.shieldGlow > 0.1 ? 'rgba(0, 242, 255, 0.55)' : 'rgba(139, 92, 246, 0.3)');
+        grad.addColorStop(1, 'rgba(0, 242, 255, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 4, glowRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Badan pesawat catcher neon
+        const w = player.width;
+        const h = player.height;
+        ctx.fillStyle = '#0a1c36';
+        ctx.strokeStyle = '#00f2ff';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(-w / 2, -h / 2, w, h, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        // Inti energi tengah
+        const coreGrad = ctx.createLinearGradient(-w / 2 + 10, 0, w / 2 - 10, 0);
+        coreGrad.addColorStop(0, '#00f2ff');
+        coreGrad.addColorStop(0.5, '#f8fafc');
+        coreGrad.addColorStop(1, '#8b5cf6');
+        ctx.fillStyle = coreGrad;
+        ctx.beginPath();
+        ctx.roundRect(-w / 2 + 14, -4, w - 28, 8, 4);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function drawItem(it) {
+        ctx.save();
+        ctx.translate(it.x, it.y);
+        ctx.rotate(it.rot);
+
+        if (it.type === 'bomb') {
+          // Bom laser merah
+          ctx.shadowColor = '#f43f5e';
+          ctx.shadowBlur = 16;
+          ctx.fillStyle = '#3b0716';
+          ctx.strokeStyle = '#f43f5e';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(0, 0, it.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#fb7185';
+          ctx.font = 'bold 18px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('✕', 0, 1);
+        } else if (it.type === 'star') {
+          // Bintang emas +30
+          ctx.shadowColor = '#facc15';
+          ctx.shadowBlur = 18;
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath();
+          for (let i = 0; i < 5; i++) {
+            const outerA = (i * 2 * Math.PI) / 5 - Math.PI / 2;
+            const innerA = outerA + Math.PI / 5;
+            ctx.lineTo(Math.cos(outerA) * it.r, Math.sin(outerA) * it.r);
+            ctx.lineTo(Math.cos(innerA) * (it.r * 0.45), Math.sin(innerA) * (it.r * 0.45));
+          }
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          // Orb energi cyan +10
+          ctx.shadowColor = '#00f2ff';
+          ctx.shadowBlur = 16;
+          ctx.fillStyle = 'rgba(0, 242, 255, 0.25)';
+          ctx.strokeStyle = '#00f2ff';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(0, 0, it.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(-4, -4, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      function render() {
+        ctx.save();
+        if (shakeTime > 0) {
+          const mag = 8 * (shakeTime / 0.28);
+          ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+        }
+
+        ctx.clearRect(-20, -20, width + 40, height + 40);
+        drawGrid();
+
+        // Bintang
+        for (const s of stars) {
+          ctx.fillStyle = `rgba(186, 230, 253, ${s.alpha})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Objek jatuh
+        for (const it of items) drawItem(it);
+
+        // Player
+        drawPlayer();
+
+        // Partikel
+        for (const p of particles) {
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Teks poin melayang
+        for (const ft of floatingTexts) {
+          ctx.globalAlpha = Math.max(0, ft.life / 0.75);
+          ctx.fillStyle = ft.color;
+          ctx.font = 'bold 16px Orbitron, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(ft.text, ft.x, ft.y);
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.restore();
+      }
+
+      function gameLoop(timestamp) {
+        const dt = Math.min((timestamp - lastTime) / 1000, 0.05) || 0.016;
+        lastTime = timestamp;
+
+        update(dt);
+        render();
+        requestAnimationFrame(gameLoop);
+      }
+
+      window.onload = function () {
+        resizeCanvas();
+        updateLivesUI();
+        lastTime = performance.now();
+        requestAnimationFrame(gameLoop);
+      };
+    })();
+  </script>
+</body>
+</html>
+```
